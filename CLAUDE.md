@@ -12,19 +12,20 @@ This is a local customization of the upstream OpenPNP BlindsFeeder design, adapt
 
 OpenSCAD is installed at `C:\Program Files\OpenSCAD (Nightly)\openscad.exe`.
 
-**Export STL from CLI (headless):**
+**Export both feeder and holder STLs (recommended):**
+```
+Build-STLs.bat
+```
+Double-click or run from cmd. Generates `BlindsFeeder-3DPrinting.stl` and `BlindsFeeder-Holder.stl` separately so each fits on the build plate.
+
+**Export feeder STL only:**
 ```bash
-"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-3DPrinting.stl BlindsFeeder-3DPrinting.scad
+"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-3DPrinting.stl -D "debug_view=false" BlindsFeeder-3DPrinting.scad
 ```
 
-**Override variables at render time** (e.g. disable debug view):
+**Export holder STL only:**
 ```bash
-"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-3DPrinting.stl -D "debug_view=false" -D "label_view=false" BlindsFeeder-3DPrinting.scad
-```
-
-**Export 3MF instead:**
-```bash
-"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-3DPrinting.3mf BlindsFeeder-3DPrinting.scad
+"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-Holder.stl -D "render_feeder=false" -D "render_holder=true" BlindsFeeder-3DPrinting.scad
 ```
 
 GUI shortcuts: `F5` preview, `F6` full render.

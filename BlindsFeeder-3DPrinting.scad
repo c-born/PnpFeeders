@@ -19,9 +19,10 @@
  * For more information about OpenPnP visit http://openpnp.org
  */
 
-debug_view   = true;
-label_view   = false;
-render_holder = false;  // set true to render the matching holder alongside the feeder
+debug_view    = true;
+label_view    = false;
+render_feeder = true;   // set false to suppress the feeder (e.g. to export holder only)
+render_holder = false;  // set true to also render the matching holder
 
 // Include the BlindsFeeder Library.
 // To learn the details about available parameters, please read the extensive comments in the library file.
@@ -151,25 +152,21 @@ arrayed_tape_lanes = [
 ];
 
 // ── Render feeder ─────────────────────────────────────────────────────────────
-rotate([0, 0, 180]) BlindsFeeder(
-    tape_length         = tape_length,
-    margin_length_begin = margin_length_begin,
-    arrayed_tape_lanes  = arrayed_tape_lanes,
-    label  = label_view,
-    tray   = (!label_view),
-    cover  = (!label_view),
-    debug  = debug_view
-);
+if (render_feeder)
+    rotate([0, 0, 180]) BlindsFeeder(
+        tape_length         = tape_length,
+        margin_length_begin = margin_length_begin,
+        arrayed_tape_lanes  = arrayed_tape_lanes,
+        label  = label_view,
+        tray   = (!label_view),
+        cover  = (!label_view),
+        debug  = debug_view
+    );
 
 // ── Render matching holder (optional) ─────────────────────────────────────────
-// Holder is placed to the right of the feeder with a 5 mm gap.
-if (render_holder) {
-    feeder_w = BlindsFeeder_width(arrayed_tape_lanes);
-    feeder_l = BlindsFeeder_length(tape_length, margin_length_begin);
-    holder_gap = 5;
-    translate([feeder_l + holder_gap, 0, 0])
-        BlindsFeederHolder(
-            feeder_length = feeder_l,
-            feeder_width  = feeder_w
-        );
-}
+// Export separately — see Build-STLs.ps1 to generate both files in one step.
+if (render_holder)
+    BlindsFeederHolder(
+        feeder_length = BlindsFeeder_length(tape_length, margin_length_begin),
+        feeder_width  = BlindsFeeder_width(arrayed_tape_lanes)
+    );
