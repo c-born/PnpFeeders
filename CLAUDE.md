@@ -8,13 +8,26 @@ OpenSCAD parametric library for 3D-printable **BlindsFeeder** components used wi
 
 This is a local customization of the upstream OpenPNP BlindsFeeder design, adapted for use with a **Bambu P1S** printer and our specific component inventory. Track changes against upstream: https://github.com/openpnp/openpnp/wiki/BlindsFeeder
 
-## Rendering / "Building"
+## Rendering / Building
 
-Open files in **OpenSCAD** GUI. No CLI build pipeline exists.
+OpenSCAD is installed at `C:\Program Files\OpenSCAD (Nightly)\openscad.exe`.
 
-- `F5` — fast preview (CSG)
-- `F6` — full render (required before STL export)
-- Export: Design > Export as STL
+**Export STL from CLI (headless):**
+```bash
+"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-3DPrinting.stl BlindsFeeder-3DPrinting.scad
+```
+
+**Override variables at render time** (e.g. disable debug view):
+```bash
+"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-3DPrinting.stl -D "debug_view=false" -D "label_view=false" BlindsFeeder-3DPrinting.scad
+```
+
+**Export 3MF instead:**
+```bash
+"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o BlindsFeeder-3DPrinting.3mf BlindsFeeder-3DPrinting.scad
+```
+
+GUI shortcuts: `F5` preview, `F6` full render.
 
 **Printer:** Bambu P1S
 **Filament:** Bright green PETG (required — OpenPNP uses it as a green-screen fiducial)
