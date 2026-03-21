@@ -1,0 +1,9 @@
+# Backup copies
+*- Copy.*
+*.3dmbak
+*.3mfbak
+
+# Generated outputs (re-export from SCAD as needed)
+*.stl
+*.3mf
+*.3dm
