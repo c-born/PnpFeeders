@@ -109,6 +109,26 @@ function LaneDefinition(
     function get_part_label(lane)=lane[2];
 // End of pseudoclass LaneDefinition
 
+// ── Feeder dimension helpers ───────────────────────────────────────────────────
+// Use these to auto-size a BlindsFeederHolder without hardcoding dimensions.
+
+// Total width of the printed feeder tray (Y extent), matching BlindsFeeder geometry.
+// Pass the same arrayed_tape_lanes, wall_width and margin_width you use in BlindsFeeder().
+function BlindsFeeder_width(arrayed_tape_lanes, wall_width=1, margin_width=5) =
+    _BF_lane_width(arrayed_tape_lanes, wall_width, len(arrayed_tape_lanes)-1)
+    + 2 * margin_width;
+
+// Recursive helper — sums (count × (tape_width + 2×wall_width)) across all lanes.
+function _BF_lane_width(lanes, wall_width, t) =
+    t < 0 ? 0 :
+    get_number(lanes[t]) * (get_tape_width(get_tape_definition(lanes[t])) + 2*wall_width)
+    + _BF_lane_width(lanes, wall_width, t-1);
+
+// Total length of the printed feeder tray (X extent).
+// Matches the tape_length + margin_length_begin + margin_length_end convention.
+function BlindsFeeder_length(tape_length, margin_length_begin=0, margin_length_end=0) =
+    tape_length + margin_length_begin + margin_length_end;
+
 module BlindsFeeder(
     // Tape length from feeder edge to edge, usually multiples of 4mm. 
     // Other values are supported if you manually adjust the edge distance in the OpenPNP feeder.
