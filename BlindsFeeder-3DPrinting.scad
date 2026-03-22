@@ -18,11 +18,16 @@
  *
  * For more information about OpenPnP visit http://openpnp.org
  */
+ 
+/* [Feeder Select] */
+// Which feeder to render
+feeder = "left"; // [left, right, bottom]
 
-debug_view    = true;
+/* [Render Options] */
+debug_view    = false;
 label_view    = false;
-render_feeder = true;   // set false to suppress the feeder (e.g. to export holder only)
-render_holder = false;  // set true to also render the matching holder
+render_feeder = true;
+render_holder = false;
 
 // Include the BlindsFeeder Library.
 // To learn the details about available parameters, please read the extensive comments in the library file.
@@ -59,7 +64,27 @@ tape1206 = TapeDefinition(
     pocket_width=3.5,
     tape_play=-0.0,
     cover_play=0.05);
-
+    
+tape1206p = TapeDefinition(
+    tape_width=8,
+    tape_thickness=0.2,
+    pocket_pitch=4,
+    pocket_width=3.5,
+    tape_play=-0.0,
+    cover_play=0.05);    
+    
+    // 220uF cap. No blinds due to width - we can fix later
+tape1411p = TapeDefinition(
+    tape_width=8,
+    tape_thickness=0.46,
+    pocket_portrusion=1.1,
+    pocket_pitch=4,
+    pocket_width=4.15,
+    //pocket_length=3.55,
+    blinds=false,
+    tape_play=-0.0,
+    cover_play=0.05);
+    
 notape1206 = TapeDefinition(
     tape_width=8,
     tape_thickness=.2,
@@ -80,7 +105,7 @@ tapeSOT3 = TapeDefinition(
     //pocket_length=3.6,
     tape_play=0.05,
     cover_play=0.05,
-    blinds=false);
+    sprocket_thorns=2);
 
 tape12mm = TapeDefinition(
     tape_width=12,
@@ -117,12 +142,13 @@ trayQLPF64 = TapeDefinition(
 // ── Feeder parameters ─────────────────────────────────────────────────────────
 // Extracted as variables so BlindsFeeder_width/length can compute holder dimensions.
 
-tape_length          = 100;
+tape_length          = 100; // Overridden in UI customizer!
 margin_length_begin  = 20;
 
-arrayed_tape_lanes = [
+//arrayed_tape_lanes = [
 
     // Our pocket resistor lanes
+/*
     LaneDefinition(1, notape1206,   ["R1206","51"]),
     LaneDefinition(1, notape1206,   ["R1206","150"]),
     LaneDefinition(1, notape1206,   ["R1206","2K"]),
@@ -132,15 +158,26 @@ arrayed_tape_lanes = [
 
     LaneDefinition(1, notape1206,   ["R1206","10K"]),
     LaneDefinition(1, notape1206,   ["R1206","100K"]),
-
-    // Our tape lanes
-/*
-    LaneDefinition(1, tape1206,   ["R1206-51"]),
-    LaneDefinition(1, tape1206,   ["R1206-750K"]),
-
-    LaneDefinition(1, tape12mmX,   ["X1206-32.7kHz"]),
-    LaneDefinition(1, tapeSOT3,   ["SOT23-BAT54S"]),
 */
+//================ Real ones here as tested =========
+    // Our tape lanes
+left_lanes = [
+//    LaneDefinition(1, tape1206,   ["R1206","51"]),
+//    LaneDefinition(1, tape1206,   ["R1206-750K"]),
+//    LaneDefinition(1, tape1206p,   ["C1206","18pF"]),  
+    LaneDefinition(1, tape1411p,   ["C1411","220uF"]),
+
+//    LaneDefinition(1, tape12mmX,   ["X1206","32.7kHz"]),
+//    LaneDefinition(1, tapeSOT3,    ["SOT23","BAT54S"]),
+];
+right_lanes = [
+    LaneDefinition(1, tape1206,   ["R1206","51"]),
+];
+
+bottom_lanes = [
+    // TODO: define bottom feeder lanes
+];
+// ===============================================
 
     // Reference Examples
 //  LaneDefinition(1, tape0402,   ["R0402-1K"]),
@@ -149,8 +186,15 @@ arrayed_tape_lanes = [
 //  LaneDefinition(1, tape1206,   ["1206-tape"]),
 //  LaneDefinition(1, tapeSOT3,   ["SOT23_HV-\\","DMN24H3D5L"]),
 //  LaneDefinition(1, trayQLPF64, ["C1810_HV-\\", "4.7nF"]),
-];
+//];
 
+  // ── Resolved parameters ────────────────────────────────────────────────────────
+  arrayed_tape_lanes =
+      feeder == "left"   ? left_lanes   :
+      feeder == "right"  ? right_lanes  :
+      feeder == "bottom" ? bottom_lanes :
+      [];
+      
 // ── Render feeder ─────────────────────────────────────────────────────────────
 if (render_feeder)
     rotate([0, 0, 180]) BlindsFeeder(
@@ -164,8 +208,10 @@ if (render_feeder)
     );
 
 // ── Render matching holder (optional) ─────────────────────────────────────────
-// Export separately — see Build-STLs.ps1 to generate both files in one step.
+// Export separately — see Build-STLs.bat to generate both files in one step.
+// A different color makes Bambu Studio treat it as a separate object in 3MF export.
 if (render_holder)
+    translate([margin_length_begin + 10, 0, 0])
     BlindsFeederHolder(
         feeder_length = BlindsFeeder_length(tape_length, margin_length_begin),
         feeder_width  = BlindsFeeder_width(arrayed_tape_lanes)

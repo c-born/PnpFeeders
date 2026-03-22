@@ -12,11 +12,19 @@ This is a local customization of the upstream OpenPNP BlindsFeeder design, adapt
 
 OpenSCAD is installed at `C:\Program Files\OpenSCAD (Nightly)\openscad.exe`.
 
-**Export both feeder and holder STLs (recommended):**
+**Preferred workflow — combined 3MF via `Build-STLs.bat`:**
 ```
 Build-STLs.bat
 ```
-Double-click or run from cmd. Generates `BlindsFeeder-3DPrinting.stl` and `BlindsFeeder-Holder.stl` separately so each fits on the build plate.
+Double-click or run from cmd. Attempts to export `BlindsFeeder-Combined.3mf` (feeder + holder as separate objects). Falls back to individual STLs if the 3MF export fails.
+
+**Or export combined 3MF from the OpenSCAD IDE:**
+1. Set `render_feeder = true` and `render_holder = true` in `BlindsFeeder-3DPrinting.scad`.
+2. Set `debug_view = false`.
+3. In OpenSCAD: **Edit → Preferences → Export**, set:
+   - *Color mode* → **Use colors from model and color scheme** (default)
+   - *Export colors as* → **Color** (not "Base material")
+4. F6 render, then **File → Export → Export as 3MF**.
 
 **Export feeder STL only:**
 ```bash
@@ -29,6 +37,16 @@ Double-click or run from cmd. Generates `BlindsFeeder-3DPrinting.stl` and `Blind
 ```
 
 GUI shortcuts: `F5` preview, `F6` full render.
+
+## Importing into Bambu Studio
+
+When opening `BlindsFeeder-Combined.3mf` in Bambu Studio, it will offer to assign filament colours to the different model components (feeder tray, cover strips, holder).
+
+**To avoid a Purge Tower** (which wastes filament and time):
+1. When Bambu Studio prompts to assign colours, **set all components to the same filament** (green PETG).
+2. After import, select all objects and use **Right-click → Split to Objects** (or the equivalent toolbar button).
+3. Bambu Studio now treats each component (tray, each cover strip, holder) as a separate placeable object — arrange on the plate as needed.
+4. Because all components share one filament, no purge tower is generated.
 
 **Printer:** Bambu P1S
 **Filament:** Bright green PETG (required — OpenPNP uses it as a green-screen fiducial)
