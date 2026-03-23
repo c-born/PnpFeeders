@@ -84,6 +84,26 @@ tape1411p = TapeDefinition(
     blinds=false,
     tape_play=-0.0,
     cover_play=0.05);
+
+    // PTC Fuse
+tape1206ptc = TapeDefinition(
+    tape_width=8,
+    tape_thickness=0.3,
+    pocket_portrusion=1.5,
+    pocket_pitch=4,
+    pocket_width=4.2,
+    tape_play=-0.0,
+    cover_play=0.05); 
+
+    // microSD
+tapeuSD = TapeDefinition(
+    tape_width=32,
+    tape_thickness=0.45,
+    pocket_portrusion=2.55,
+    pocket_pitch=20,
+    pocket_width=18.2,
+    tape_play=-0.0,
+    cover_play=0.05); 
     
 notape1206 = TapeDefinition(
     tape_width=8,
@@ -191,6 +211,10 @@ left_lanes = [
     // Xtal
     LaneDefinition(1, tape12mmX,   ["X1206","32.7kHz"]),
     
+    LaneDefinition(1, tape1206ptc,    ["FUSE"])
+    
+];
+right_lanes = [
     // Discrete Semis
     LaneDefinition(1, tapeSOT23,    ["SOT23","BAT54S"]),
     LaneDefinition(1, tapeSOT23,    ["SOT23","Z2.4V"]),
@@ -204,23 +228,19 @@ left_lanes = [
     LaneDefinition(1, tapeSOT23_5,    ["SOT23-5","MCP73832"]),   
     LaneDefinition(1, tapeSOT23_5,    ["SOT23-5","MIC5219"]),
 
-    LaneDefinition(1, tapeSOT23,    ["8-SOIC","MCP3422"]),   
-    LaneDefinition(1, tapeSOT23,    ["8-SOIC","ESP-12F"]),   
-    LaneDefinition(1, tapeSOT23,    ["SC20","SC20260N"]), 
-  
     // Other
-    LaneDefinition(1, tapeSOT23,    ["uSD","microSD"]), 
-    LaneDefinition(1, tapeSOT23,    ["FUSE"]), 
-    LaneDefinition(1, tapeSOT23,    ["RESET"]),
-    LaneDefinition(1, tapeSOT23,    ["IDC"]),
-    
-];
-right_lanes = [
-    LaneDefinition(1, tape1206,   ["R1206","51"]),
+    LaneDefinition(1, tapeuSD,    ["uSD","microSD"])
+
 ];
 
 bottom_lanes = [
-    // TODO: define bottom feeder lanes
+    // TODO: define bottom feeder lanes (Probably trays!)
+    LaneDefinition(1, tapeSOT23,    ["8-SOIC","MCP3422"]),   
+    LaneDefinition(1, tapeSOT23,    ["8-SOIC","ESP-12F"]),   
+     LaneDefinition(1, tapeSOT23,    ["SC20","SC20260N"]), 
+    
+    LaneDefinition(1, tapeSOT23,    ["RESET"]),
+    LaneDefinition(1, tapeSOT23,    ["IDC"]),
 ];
 // ===============================================
 
