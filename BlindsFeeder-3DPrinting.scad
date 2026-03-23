@@ -96,17 +96,28 @@ notape1206 = TapeDefinition(
     cover_play=0.05,
     sprocket_thorns=0);
 
-tapeSOT3 = TapeDefinition(
+tapeSOT23 = TapeDefinition(
     tape_width=8,
     tape_thickness=0.4,
     pocket_portrusion=1.6,
     pocket_pitch=4,
-    pocket_width=3.1,
+    pocket_width=3.2,
     //pocket_length=3.6,
     tape_play=0.05,
     cover_play=0.05,
     sprocket_thorns=2);
 
+tapeSOT23_5 = TapeDefinition(
+    tape_width=8,
+    tape_thickness=0.4,
+    pocket_portrusion=1.6,
+    pocket_pitch=4,
+    pocket_width=3.62,
+    blinds=false,
+    tape_play=0.05,
+    cover_play=0.05,
+    sprocket_thorns=2);
+    
 tape12mm = TapeDefinition(
     tape_width=12,
     tape_thickness=0.4,
@@ -162,13 +173,47 @@ margin_length_begin  = 20;
 //================ Real ones here as tested =========
     // Our tape lanes
 left_lanes = [
-//    LaneDefinition(1, tape1206,   ["R1206","51"]),
-//    LaneDefinition(1, tape1206,   ["R1206-750K"]),
-//    LaneDefinition(1, tape1206p,   ["C1206","18pF"]),  
+    // Resistors
+    LaneDefinition(1, tape1206,   ["R1206","51"]),
+    LaneDefinition(1, tape1206,   ["R1206","150"]),    
+    LaneDefinition(1, tape1206,   ["R1206","2K"]),
+    LaneDefinition(1, tape1206,   ["R1206","2K2"]),
+    LaneDefinition(1, tape1206,   ["R1206","15K"]),    
+    LaneDefinition(1, tape1206,   ["R1206","750K"]),
+
+    // Capacitors
+    LaneDefinition(1, tape1206,    ["C1206","18pF"]),  
+    LaneDefinition(1, tape1206,    ["C1206","470pF"]),  
+    LaneDefinition(1, tape1206,    ["C1206","0.1uF"]),  
+
     LaneDefinition(1, tape1411p,   ["C1411","220uF"]),
 
-//    LaneDefinition(1, tape12mmX,   ["X1206","32.7kHz"]),
-//    LaneDefinition(1, tapeSOT3,    ["SOT23","BAT54S"]),
+    // Xtal
+    LaneDefinition(1, tape12mmX,   ["X1206","32.7kHz"]),
+    
+    // Discrete Semis
+    LaneDefinition(1, tapeSOT23,    ["SOT23","BAT54S"]),
+    LaneDefinition(1, tapeSOT23,    ["SOT23","Z2.4V"]),
+    LaneDefinition(1, tapeSOT23,    ["SOT23","BSS123"]),    
+    LaneDefinition(1, tapeSOT23,    ["SOT23","BSS84"]),
+    
+    // ICs   
+    LaneDefinition(1, tapeSOT23,    ["SOT23","MSN74LVC2G34"]),   
+    LaneDefinition(1, tapeSOT23,    ["SOT23","741G332DBVR"]),   
+    LaneDefinition(1, tapeSOT23,    ["SOT23","MAX6102"]),   
+    LaneDefinition(1, tapeSOT23_5,    ["SOT23-5","MCP73832"]),   
+    LaneDefinition(1, tapeSOT23_5,    ["SOT23-5","MIC5219"]),
+
+    LaneDefinition(1, tapeSOT23,    ["8-SOIC","MCP3422"]),   
+    LaneDefinition(1, tapeSOT23,    ["8-SOIC","ESP-12F"]),   
+    LaneDefinition(1, tapeSOT23,    ["SC20","SC20260N"]), 
+  
+    // Other
+    LaneDefinition(1, tapeSOT23,    ["uSD","microSD"]), 
+    LaneDefinition(1, tapeSOT23,    ["FUSE"]), 
+    LaneDefinition(1, tapeSOT23,    ["RESET"]),
+    LaneDefinition(1, tapeSOT23,    ["IDC"]),
+    
 ];
 right_lanes = [
     LaneDefinition(1, tape1206,   ["R1206","51"]),
