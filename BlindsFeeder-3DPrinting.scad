@@ -29,6 +29,11 @@ label_view    = false;
 render_feeder = true;
 render_holder = false;
 
+/* [Feeder Geometry] */
+// Feeder tray floor thickness (default library value is 0.4mm = 2 layers).
+// Increase if tapes bow the feeder upward under load.
+feeder_floor_t = 2.0;
+
 // Include the BlindsFeeder Library.
 // To learn the details about available parameters, please read the extensive comments in the library file.
 // The library also defines some 3D printing constants that you might want to tune along with some advice
@@ -266,6 +271,7 @@ if (render_feeder)
         tape_length         = tape_length,
         margin_length_begin = margin_length_begin,
         arrayed_tape_lanes  = arrayed_tape_lanes,
+        floor_thickness     = feeder_floor_t,
         label  = label_view,
         tray   = (!label_view),
         cover  = (!label_view),
@@ -279,5 +285,7 @@ if (render_holder)
     translate([margin_length_begin + 10, 0, 0])
     BlindsFeederHolder(
         feeder_length = BlindsFeeder_length(tape_length, margin_length_begin),
-        feeder_width  = BlindsFeeder_width(arrayed_tape_lanes)
+        feeder_width  = BlindsFeeder_width(arrayed_tape_lanes),
+        lip_h         = 1.0 + (feeder_floor_t - layer_height*2),
+        clearance     = 0.1
     );
