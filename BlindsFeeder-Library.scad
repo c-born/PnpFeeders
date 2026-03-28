@@ -76,10 +76,21 @@ function TapeDefinition(
     // Nozzle diameter (only used for drag handle - not implemented in the current OpenPNP software feeder).
     nozzle_diameter=1,
     // Print every nth sprocket thorn. Set to 0 to switch off thorns.
-    sprocket_thorns=1
+    sprocket_thorns=1,
+    // Part dimension along the tape (mm). When non-zero, auto-sizes the blinds opening
+    // so the part fits through. Overrides blinds_opening_ratio if larger.
+    // Warning is issued if pick_length > pocket_pitch/2 (retention strip narrower than part).
+    pick_length=0,
+    // Center the pocket in the lane instead of using the EIA-481-C sprocket-side offset.
+    // Use for no-tape (printed pocket) lanes where there is no sprocket rail to one side.
+    center_pocket=false,
+    // Extra mm added to the cover in the +X direction (past the normal feeder start edge).
+    // Thickens the solid strip of cover before the first blind hole, preventing flex under
+    // nozzle pressure. Must not exceed margin_length_begin. Pockets and tray are unchanged.
+    cover_lead=0
     ) =
-    [ tape_width, tape_thickness, pocket_portrusion, pocket_pitch, pocket_width, pocket_length, tape_play, cover_play, blinds, nozzle_diameter, sprocket_thorns];
-    
+    [ tape_width, tape_thickness, pocket_portrusion, pocket_pitch, pocket_width, pocket_length, tape_play, cover_play, blinds, nozzle_diameter, sprocket_thorns, pick_length, center_pocket, cover_lead];
+
     function get_tape_width(tape)=tape[0];
     function get_tape_thickness(tape)=tape[1];
     function get_pocket_portrusion(tape)=tape[2];
@@ -91,6 +102,9 @@ function TapeDefinition(
     function get_blinds(tape)=tape[8];
     function get_nozzle_diameter(tape)=tape[9];
     function get_sprocket_thorns(tape)=tape[10];
+    function get_pick_length(tape)=tape[11];
+    function get_center_pocket(tape)=tape[12];
+    function get_cover_lead(tape)=tape[13];
 // End of pseudoclass TapeDefinition
 
 
@@ -114,9 +128,9 @@ function LaneDefinition(
 
 // Total width of the printed feeder tray (Y extent), matching BlindsFeeder geometry.
 // Pass the same arrayed_tape_lanes, wall_width and margin_width you use in BlindsFeeder().
-function BlindsFeeder_width(arrayed_tape_lanes, wall_width=1, margin_width=5) =
+function BlindsFeeder_width(arrayed_tape_lanes, wall_width=1, margin_width=5, margin_width_end=-1) =
     _BF_lane_width(arrayed_tape_lanes, wall_width, len(arrayed_tape_lanes)-1)
-    + 2 * margin_width;
+    + margin_width + (margin_width_end < 0 ? margin_width : margin_width_end);
 
 // Recursive helper — sums (count × (tape_width + 2×wall_width)) across all lanes.
 function _BF_lane_width(lanes, wall_width, t) =
@@ -212,8 +226,10 @@ module BlindsFeeder(
     margin_length_begin=0,
     // margin at the end of the tapes.
     margin_length_end=0,
-    // margin at the sides of the arrayed tapes. 
+    // margin at the sides of the arrayed tapes.
     margin_width=5,
+    // margin at the far side (end) of the arrayed tapes. -1 = same as margin_width.
+    margin_width_end=-1,
     // Thickness of a border on the margin to reinforce it.
     margin_bar=0,
     // Thickness of some reinforced parts of a margin.
@@ -259,8 +275,8 @@ module BlindsFeeder(
     // side. Not (yet) supported in OpenPNP.
     drag_holes=false,
 
-    // How thick the reinforced push edge should be. 
-    nozzle_push_height=1, 
+    // How thick the reinforced push edge should be.
+    nozzle_push_height=1,
     // How the nozzle tip grows in diameter as you go up on it. Only used for the drag handle.
     nozzle_push_upper_height=4.1, 
     nozzle_push_upper_diameter=5,
@@ -286,6 +302,8 @@ module BlindsFeeder(
     
     // Only allow effective debug mode in preview mode.
     debug_eff = debug && $preview;
+    // Effective end-margin: -1 sentinel means "same as margin_width".
+    _eff_mwe = (margin_width_end < 0) ? margin_width : margin_width_end;
     
     // Go through all the tapes and construct them.
     for (t = [0:len(arrayed_tape_lanes)-1]) {
@@ -310,10 +328,25 @@ module BlindsFeeder(
             tape_play       = get_tape_play(tape);
             sprocket_thorns = get_sprocket_thorns(tape);
             cover_play      = get_cover_play(tape);
+            pick_length     = get_pick_length(tape);
+            center_pocket   = get_center_pocket(tape);
+            cover_lead_t    = get_cover_lead(tape);
+
+            // Auto-size blinds opening from pick_length if specified.
+            // Minimum ratio so opening = pick_length: (pick_length - 2*nozzle_play) / (pocket_pitch*0.5)
+            eff_blinds_ratio = (pick_length > 0 && blinds) ?
+                max(blinds_opening_ratio,
+                    (pick_length - 2*nozzle_play) / (pocket_pitch * 0.5)) :
+                blinds_opening_ratio;
+            // Warn if part fills more than half the pitch — retention strip narrower than part.
+            dummy_warn = (pick_length > 0 && blinds && pick_length / pocket_pitch > 0.5) ?
+                echo(str("WARNING: pick_length (", pick_length, " mm) > pocket_pitch/2 (",
+                    pocket_pitch * 0.5, " mm) — retention when closed may be limited")) : 0;
             
             // calculate some helper values
-            pocket_dist=
-                (tape_width-1)*0.5+sprocket_dist; // as per EIA-481-C (by deduction)
+            pocket_dist= center_pocket
+                ? tape_width*0.5                   // centered (no-tape / printed pocket lanes)
+                : (tape_width-1)*0.5+sprocket_dist; // as per EIA-481-C (by deduction)
             pocket_center_dist_orient = (-sprocket_dist + 0.5)*tape_orientation;
             fiducial_dist = pocket_center_dist_orient + (tape_orientation < 0 ? -5 : -2);
             
@@ -584,13 +617,13 @@ module BlindsFeeder(
                                 union() {
                                     // margin
                                     translate([-margin_length_begin, 0.5*tape_width+wall_width, 0]) {
-                                        cube([margin_length_begin+tape_length+margin_length_end+e, margin_width, floor_thickness]);
+                                        cube([margin_length_begin+tape_length+margin_length_end+e, _eff_mwe, floor_thickness]);
                                         translate([0, 0, floor_thickness-e])
-                                            cube([margin_bar, margin_width+e, margin_thickness+e]);
+                                            cube([margin_bar, _eff_mwe+e, margin_thickness+e]);
                                         translate([tape_length+margin_length_begin+margin_length_end-margin_bar, 0, floor_thickness-e])
-                                            cube([margin_bar, margin_width+e, margin_thickness+e]);
-                                        translate([margin_bar-e, margin_width-margin_bar, floor_thickness-e])
-                                            cube([tape_length+margin_length_begin+margin_length_end-2*(margin_bar+e), 
+                                            cube([margin_bar, _eff_mwe+e, margin_thickness+e]);
+                                        translate([margin_bar-e, _eff_mwe-margin_bar, floor_thickness-e])
+                                            cube([tape_length+margin_length_begin+margin_length_end-2*(margin_bar+e),
                                             margin_bar, margin_thickness+e]);
                                     }
                                 }
@@ -708,27 +741,27 @@ module BlindsFeeder(
                     ///////////////////  Cover ///////////////////////////////////////////////
 
                     if (cover) {
-                        translate([(debug_eff ? 0 : 1) * (covers_to_the_right ? tape_length+margin_length+gap : 0), 
+                        translate([(debug_eff ? 0 : 1) * (covers_to_the_right ? tape_length+margin_length+gap : 0),
                                    (debug_eff ? 0 : 1) * (covers_to_the_right ? 0 : arrayed_width(
-                                arrayed_tape_lanes, wall_width, 
-                                len(arrayed_tape_lanes)-1)+margin_width+gap), 
+                                arrayed_tape_lanes, wall_width,
+                                len(arrayed_tape_lanes)-1)+_eff_mwe+gap),
                             (debug_eff ? 1 : 0) * tape_surface_height]) union() {
                             difference()  {
                                 union() {
-                                    // cover profile
-                                    translate([0, 0, 0]) rotate([90,0,90]) 
-                                        linear_extrude(height=tape_length+extension_size, convexity=10)
+                                    // cover profile (cover_lead_t extends cover in +X beyond feeder edge)
+                                    translate([-cover_lead_t, 0, 0]) rotate([90,0,90])
+                                        linear_extrude(height=tape_length+extension_size+cover_lead_t, convexity=10)
                                             polygon(cover_points);
                                     // push edges
                                     push_edge=min(pocket_width*0.5, simple_cover_inner_edge-min_width*2);
                                     if (! drag_holes) {
                                         push_y=(pocket_right+pocket_left)*0.5-push_edge;
                                         if (blinds) {
-                                            // simple push edge 
-                                            translate([0, push_y, cover_thickness-e]) 
+                                            // simple push edge
+                                            translate([0, push_y, cover_thickness-e])
                                                 cube([min_width, 2*push_edge, 1-cover_thickness+e]);
-                                            translate([tape_length+extension_size-min_width, 
-                                                push_y, cover_thickness-e]) 
+                                            translate([tape_length+extension_size-min_width,
+                                                push_y, cover_thickness-e])
                                                 cube([min_width, 2*push_edge, 1-cover_thickness+e]);
                                         }
                                         else {
@@ -783,10 +816,10 @@ module BlindsFeeder(
                                     // pocket blinds
                                     for (i = [0:pocket_count-1]) { 
                                         x=(i+(blinds_closed_when_flush ? 0.5 : 0))*pocket_pitch+pocket_d;
-                                        translate([x-pocket_pitch*0.25*(blinds_opening_ratio)-nozzle_play, 
+                                        translate([x-pocket_pitch*0.25*eff_blinds_ratio-nozzle_play,
                                             (pocket_left+pocket_right)*0.5-pocket_width*0.5-nozzle_play, -e])
-                                            cube([pocket_pitch*0.5*blinds_opening_ratio+2*nozzle_play, pocket_width+2*nozzle_play, 
-                                                cover_thickness*2+e+e]);    
+                                            cube([pocket_pitch*0.5*eff_blinds_ratio+2*nozzle_play, pocket_width+2*nozzle_play,
+                                                cover_thickness*2+e+e]);
                                     }
                                     if (drag_holes) {
                                         // drag holes

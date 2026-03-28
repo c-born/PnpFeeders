@@ -33,6 +33,10 @@ render_holder = false;
 // Feeder tray floor thickness (default library value is 0.4mm = 2 layers).
 // Increase if tapes bow the feeder upward under load.
 feeder_floor_t = 2.0;
+// Fixed outer Y size of the feeder (mm). Set to 0 for auto-size.
+// When set, side margins expand to fill the target — holder stays valid when
+// lanes change. Warning if lanes are too wide to fit. Minimum margin = 5mm.
+feeder_target_width = 0;
 
 // Include the BlindsFeeder Library.
 // To learn the details about available parameters, please read the extensive comments in the library file.
@@ -108,7 +112,8 @@ tapeuSD = TapeDefinition(
     pocket_pitch=20,
     pocket_width=18.2,
     tape_play=-0.0,
-    cover_play=0.05); 
+    cover_play=0.05,
+    pick_length=14); 
     
 notape1206 = TapeDefinition(
     tape_width=8,
@@ -127,10 +132,10 @@ tapeSOT23 = TapeDefinition(
     pocket_portrusion=1.6,
     pocket_pitch=4,
     pocket_width=3.2,
-    //pocket_length=3.6,
     tape_play=0.05,
     cover_play=0.05,
-    sprocket_thorns=2);
+    sprocket_thorns=2,
+    pick_length=3.2);  // SOT23 body along tape: auto-sizes blinds opening to ~3mm
 
 tapeSOT23_5 = TapeDefinition(
     tape_width=8,
@@ -138,10 +143,11 @@ tapeSOT23_5 = TapeDefinition(
     pocket_portrusion=1.6,
     pocket_pitch=4,
     pocket_width=3.62,
-    blinds=false,
+    //blinds=false,
     tape_play=0.05,
     cover_play=0.05,
-    sprocket_thorns=2);
+    sprocket_thorns=2,
+    pick_length=3.2);
     
 tape12mm = TapeDefinition(
     tape_width=12,
@@ -163,6 +169,37 @@ tape12mmX = TapeDefinition(
     tape_play=0.1,
     cover_play=0.05,
     sprocket_thorns=2);
+
+traySOIC8 = TapeDefinition(
+      tape_width=8,
+      tape_thickness=0.2,
+      pocket_portrusion=1.67,  // SOIC-8 body height
+      pocket_pitch=8,
+      pocket_width=5.3,        // body width 5mm + 0.3 play
+      pocket_length=6.3,       // body length 6mm + 0.3 play
+      //blinds=false,
+      pick_length = 6.7,
+      tape_play=0.0,
+      cover_play=0.05,
+      sprocket_thorns=0,
+      center_pocket=true,
+      cover_lead=1);
+  
+    // microSD
+trayuSD = TapeDefinition(
+    tape_width=20,
+    tape_thickness=0.0,
+    pocket_portrusion=1.7,
+    pocket_pitch=20,
+      pocket_width=16.5,       
+      pocket_length=14.2,     
+      //blinds=false,
+      pick_length = 14.6,
+      tape_play=0.0,
+      cover_play=0.05,
+      sprocket_thorns=0,
+      center_pocket=true,
+      cover_lead=1);   // thickens solid cover strip before first blind hole
 
 trayQLPF64 = TapeDefinition(
     tape_width=16,
@@ -234,8 +271,9 @@ right_lanes = [
     LaneDefinition(1, tapeSOT23_5,    ["SOT23-5","MIC5219"]),
 
     // Other
-    LaneDefinition(1, tapeuSD,    ["uSD","microSD"])
-
+    //LaneDefinition(1, tapeuSD,    ["uSD","microSD"])
+    LaneDefinition(1, traySOIC8,    ["SOIC8","MCP3422"]),
+    LaneDefinition(1, trayuSD,     ["uSD","microSD"])
 ];
 
 bottom_lanes = [
@@ -265,13 +303,32 @@ bottom_lanes = [
       feeder == "bottom" ? bottom_lanes :
       [];
       
+// ── Width resolution ──────────────────────────────────────────────────────────
+// BlindsFeeder_width(lanes, wall_width=1, margin_width=0) gives lanes-only width.
+_lanes_width   = BlindsFeeder_width(arrayed_tape_lanes, 1, 0);
+_auto_margin   = 5;  // library default — top margin (with fiducials) stays fixed
+_top_margin    = _auto_margin;
+_bottom_margin = (feeder_target_width > 0)
+    ? max(_auto_margin, feeder_target_width - _lanes_width - _top_margin)
+    : _auto_margin;
+_eff_width     = (feeder_target_width > 0)
+    ? feeder_target_width
+    : BlindsFeeder_width(arrayed_tape_lanes);
+// Warning if lanes + top margin already exceed target width.
+_dummy_w = (feeder_target_width > 0 && feeder_target_width - _lanes_width - _top_margin < _auto_margin)
+    ? echo(str("WARNING: lanes (", _lanes_width, " mm) too wide for feeder_target_width ",
+               feeder_target_width, " mm — bottom margin would be < ", _auto_margin, " mm"))
+    : 0;
+
 // ── Render feeder ─────────────────────────────────────────────────────────────
 if (render_feeder)
     rotate([0, 0, 180]) BlindsFeeder(
-        tape_length         = tape_length,
-        margin_length_begin = margin_length_begin,
-        arrayed_tape_lanes  = arrayed_tape_lanes,
-        floor_thickness     = feeder_floor_t,
+        tape_length          = tape_length,
+        margin_length_begin  = margin_length_begin,
+        arrayed_tape_lanes   = arrayed_tape_lanes,
+        floor_thickness      = feeder_floor_t,
+        margin_width         = _top_margin,
+        margin_width_end     = _bottom_margin,
         label  = label_view,
         tray   = (!label_view),
         cover  = (!label_view),
@@ -285,7 +342,7 @@ if (render_holder)
     translate([margin_length_begin + 10, 0, 0])
     BlindsFeederHolder(
         feeder_length = BlindsFeeder_length(tape_length, margin_length_begin),
-        feeder_width  = BlindsFeeder_width(arrayed_tape_lanes),
+        feeder_width  = _eff_width,
         lip_h         = 1.0 + (feeder_floor_t - layer_height*2),
         clearance     = 0.1
     );
