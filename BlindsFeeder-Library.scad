@@ -757,8 +757,8 @@ module BlindsFeeder(
                                     if (! drag_holes) {
                                         push_y=(pocket_right+pocket_left)*0.5-push_edge;
                                         if (blinds) {
-                                            // simple push edge
-                                            translate([0, push_y, cover_thickness-e])
+                                            // simple push edge (near end shifts with cover_lead_t)
+                                            translate([-cover_lead_t, push_y, cover_thickness-e])
                                                 cube([min_width, 2*push_edge, 1-cover_thickness+e]);
                                             translate([tape_length+extension_size-min_width,
                                                 push_y, cover_thickness-e])

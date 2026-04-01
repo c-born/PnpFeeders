@@ -149,6 +149,18 @@ tapeSOT23_5 = TapeDefinition(
     sprocket_thorns=2,
     pick_length=3.2);
     
+tapeSOT23_6 = TapeDefinition( // Currently same as _5
+    tape_width=8,
+    tape_thickness=0.4,
+    pocket_portrusion=1.6,
+    pocket_pitch=4,
+    pocket_width=3.62,
+    //blinds=false,
+    tape_play=0.05,
+    cover_play=0.05,
+    sprocket_thorns=2,
+    pick_length=3.2);
+    
 tape12mm = TapeDefinition(
     tape_width=12,
     tape_thickness=0.4,
@@ -183,7 +195,7 @@ traySOIC8 = TapeDefinition(
       cover_play=0.05,
       sprocket_thorns=0,
       center_pocket=true,
-      cover_lead=1);
+      cover_lead=1.0);
   
     // microSD
 trayuSD = TapeDefinition(
@@ -199,7 +211,7 @@ trayuSD = TapeDefinition(
       cover_play=0.05,
       sprocket_thorns=0,
       center_pocket=true,
-      cover_lead=1);   // thickens solid cover strip before first blind hole
+      cover_lead=1.0);   // thickens solid cover strip before first blind hole
 
 trayQLPF64 = TapeDefinition(
     tape_width=16,
@@ -264,9 +276,9 @@ right_lanes = [
     LaneDefinition(1, tapeSOT23,    ["SOT23","BSS84"]),
     
     // ICs   
-    LaneDefinition(1, tapeSOT23,    ["SOT23","MSN74LVC2G34"]),   
-    LaneDefinition(1, tapeSOT23,    ["SOT23","741G332DBVR"]),   
-    LaneDefinition(1, tapeSOT23,    ["SOT23","MAX6102"]),   
+    LaneDefinition(1, tapeSOT23_6,    ["SOT23-6","MSN74LVC2G34"]),   
+    LaneDefinition(1, tapeSOT23_6,    ["SOT23-6","741G332DBVR"]),   
+    LaneDefinition(1, tapeSOT23,      ["SOT23","MAX6102"]),   
     LaneDefinition(1, tapeSOT23_5,    ["SOT23-5","MCP73832"]),   
     LaneDefinition(1, tapeSOT23_5,    ["SOT23-5","MIC5219"]),
 
