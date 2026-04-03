@@ -48,13 +48,19 @@ holder_height = 10.85;
 
 /* [Walls] */
 // Per-side gap between PCB edge and holder wall (mm)
-clearance = 0.1;
+clearance = 0.15;
 // Wall thickness in the top lip zone (thin — PCB slides in freely)
 lip_wall = 1.0;
 // Wall thickness in the body zone; ledge depth = wall_t − lip_wall
 wall_t = 2.0;
 // Floor plate thickness (mm)
 floor_t = 1.5;
+// Corner relief radius of the lip opening (mm). A cylinder of this radius is
+// drilled at each corner of the lip cavity to the full lip depth, clearing the
+// filament bead that collects at inside corners during printing.
+// A tangent cut runs from 2 diameters back along each wall to the circle,
+// giving a smooth ramp into the relief instead of a sharp 90° transition.
+lip_corner_r = .5;
 
 /* [Rail Mounting] */
 // Minimum holder X extent (mm). Holder will be padded symmetrically if
@@ -199,6 +205,43 @@ module _rrect(w, h, r) {
     offset(r=r2) offset(r=-r2) square([w, h], center=true);
 }
 
+// Tangent-line cuts at the two transition points of a lip corner cylinder.
+// (cx, cy) = corner position;  (dx, dy) = ±1 toward cavity in X and Y;  r = radius.
+//
+// At each transition the cylinder arc meets the flat wall at 90° — the nozzle
+// builds a small bead there.  The fix: draw the line from a point 2 diameters
+// (4r) along the wall back to its tangent point on the circle, and cut the
+// triangular sliver between that line and the existing wall face.
+//
+// Geometry (external tangent from point P to circle centre O, radius r):
+//   P = O + (dx*4r, 0)   distance |OP| = 4r
+//   tangent point T:  cosθ = 1/4  →  T = O + r*(1/4, -sqrt(15)/4)   (into wall)
+//   wall-face crossing W = O + (dx*r, 0)   (where cylinder meets wall)
+//
+// The two triangles per corner — one for each wall — are cut to the full lip depth.
+module _lip_corner_tangent_cut(cx, cy, dx, dy, r) {
+    z0  = holder_height - lip_h;
+    s15 = sqrt(15);          // = sqrt((4r)²−r²) / r
+    // ── X-parallel wall (material in −dy direction) ──────────────────────────
+    //   P=(cx+dx*4r, cy)  T=(cx+dx*r/4, cy−dy*s15*r/4)  W=(cx+dx*r, cy)
+    translate([0, 0, z0])
+        linear_extrude(lip_h + e)
+            polygon([
+                [cx + dx*4*r,        cy                  ],   // P – start on wall
+                [cx + dx*r/4,        cy - dy*s15*r/4     ],   // T – tangent point
+                [cx + dx*r,          cy                  ]    // W – cylinder/wall meet
+            ]);
+    // ── Y-parallel wall (material in −dx direction) ──────────────────────────
+    //   P=(cx, cy+dy*4r)  T=(cx−dx*s15*r/4, cy+dy*r/4)  W=(cx, cy+dy*r)
+    translate([0, 0, z0])
+        linear_extrude(lip_h + e)
+            polygon([
+                [cx,                 cy + dy*4*r          ],   // P – start on wall
+                [cx - dx*s15*r/4,    cy + dy*r/4          ],   // T – tangent point
+                [cx,                 cy + dy*r            ]    // W – cylinder/wall meet
+            ]);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Main body
 // ─────────────────────────────────────────────────────────────────────────────
@@ -220,6 +263,23 @@ difference() {
         // Top zone cavity (above ledge — thin walls, PCB drops in here)
         translate([sx + lip_wall, lip_wall, holder_height - lip_h])
             cube([pcb_x + 2*clearance, pcb_y + 2*clearance, lip_h + e]);
+
+        // Corner relief — cylinder at each lip corner clears filament bead
+        // that collects at inside corners during printing.
+        for (cx = [sx + lip_wall, sx + lip_wall + pcb_x + 2*clearance],
+             cy = [lip_wall,       lip_wall + pcb_y + 2*clearance])
+            translate([cx, cy, holder_height - lip_h])
+                cylinder(r=lip_corner_r, h=lip_h + e);
+
+        // Tangent-line cuts at the cylinder-to-wall transition, all 4 corners.
+        lx = sx + lip_wall;
+        ly = lip_wall;
+        lw = pcb_x + 2*clearance;
+        lh = pcb_y + 2*clearance;
+        _lip_corner_tangent_cut(lx,      ly,      +1, +1, lip_corner_r);
+        _lip_corner_tangent_cut(lx + lw, ly,      -1, +1, lip_corner_r);
+        _lip_corner_tangent_cut(lx,      ly + lh, +1, -1, lip_corner_r);
+        _lip_corner_tangent_cut(lx + lw, ly + lh, -1, -1, lip_corner_r);
     }
 
     // ── Floor cutouts (push-out access), with pads protecting hole sites ─────
