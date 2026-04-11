@@ -1,6 +1,12 @@
 @echo off
 setlocal
+rem ── Set the path to your OpenSCAD executable ──────────────────────────────
+rem    Common locations:
+rem      "C:\Program Files\OpenSCAD\openscad.exe"          (stable release)
+rem      "C:\Program Files\OpenSCAD (Nightly)\openscad.exe" (nightly build)
+rem    Or just:  set OPENSCAD=openscad   (if openscad is on your PATH)
 set OPENSCAD="C:\Program Files\OpenSCAD (Nightly)\openscad.exe"
+rem ──────────────────────────────────────────────────────────────────────────
 set SRC=BlindsFeeder-3DPrinting.scad
 
 echo Exporting combined 3MF (feeder + holder as separate objects)...

@@ -24,7 +24,7 @@ released under the same licence (GNU GPL v3 or later).
 | `BlindsFeeder-3DPrinting.scad` | Example tape/tray definitions and lane layouts — see note below |
 | `PCBHolder.scad` | Parametric tray for holding bare PCBs at the same surface height (10.85 mm) as the feeders, keeping the camera in focus across the whole rail |
 | `DAV_PP_Feeder_Support.3dm/.3mf` | Rhino source and print-ready 3MF for the rail support bracket — see below |
-| `Build-STLs.bat` | Batch export to combined 3MF or fallback STLs via OpenSCAD CLI |
+| `Build-STLs.bat` | Windows batch script: exports combined 3MF (feeder + holder as separate objects), falling back to individual STLs |
 
 > **Note on component definitions:** The tape types and lane layouts in
 > `BlindsFeeder-3DPrinting.scad` are included as working examples of how to use
@@ -33,6 +33,30 @@ released under the same licence (GNU GPL v3 or later).
 > that happened to be loaded on this particular machine. Treat them as
 > illustration; define your own `TapeDefinition` and `LaneDefinition` entries
 > for your actual components.
+
+## Extensions to the upstream library
+
+The following features were added on top of the original OpenPNP BlindsFeeder.
+Full parameter documentation is in [BlindsFeeder-Parameters.md](BlindsFeeder-Parameters.md).
+
+**`TapeDefinition` — three new per-tape parameters:**
+- `pick_length` — part length along the tape; auto-sizes the blinds opening per lane so the part fits through, overriding the global `blinds_opening_ratio` when needed.
+- `center_pocket` — centres the pocket in the lane instead of using the EIA-481-C sprocket-side offset. Essential for printed-pocket (no-tape) lanes to avoid wall undercuts.
+- `cover_lead` — extends the cover body in +X past the feeder edge, thickening the solid strip before the first blind hole to prevent the cover flexing under nozzle pressure.
+
+**`BlindsFeeder` module:**
+- `margin_width_end` — asymmetric side margins: near side (fiducials) stays fixed at 5 mm; far side expands to meet a target width.
+- `cover_vertical_play` raised from 0.08 mm to 0.46 mm to clear printed pockets.
+
+**`BlindsFeeder-3DPrinting.scad` — top-level additions:**
+- `feeder` selector (`"left"` / `"right"` / `"bottom"`) — one file holds multiple feeder configurations, exported individually.
+- `feeder_target_width` — locks all feeders to the same Y size so they always fit the same holder, with only the far margin expanding.
+- `feeder_floor_t` — thicker floor (2 mm vs. the library default of 0.4 mm) to prevent bowing under tape load.
+- `render_holder` — generates the matching holder alongside the feeder, auto-sized from feeder dimensions.
+
+**New files:**
+- `BlindsFeeder-Holder.scad` — parametric holder with ledge/lip wall cross-section, floor cutout grid, and mounting holes at rib crossings. Can be rendered stand-alone or auto-sized from `BlindsFeeder-3DPrinting.scad`.
+- `PCBHolder.scad` — bare PCB tray: same surface height and wall cross-section as the feeder holder, floor cutout grid for push-out, pad mechanism protecting mounting holes, symmetric padding to meet a minimum X span.
 
 ## Rail Support Bracket
 
@@ -60,17 +84,30 @@ modify the design for a different rail profile or spacing.
 
 ## Building / Rendering
 
-Requires [OpenSCAD Nightly](https://openscad.org/downloads.html) installed at
-`C:\Program Files\OpenSCAD (Nightly)\openscad.exe`.
+Requires [OpenSCAD](https://openscad.org/downloads.html) (Nightly recommended).
+Make sure the `openscad` executable is on your `PATH`, or substitute the full
+path to your installation in the commands below.
 
-**Preferred — combined 3MF (feeder + holder as separate objects):**
+| Platform | Typical location |
+|----------|-----------------|
+| Windows | `C:\Program Files\OpenSCAD\openscad.exe` |
+| macOS | `/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD` |
+| Linux | `openscad` (usually in PATH after package install) |
+
+**Preferred — combined 3MF (Windows, feeder + holder as separate objects):**
 ```
 Build-STLs.bat
+```
+Edit the `OPENSCAD=` line at the top of `Build-STLs.bat` to match your installation path.
+
+**Feeder STL (any platform):**
+```
+openscad -o BlindsFeeder-3DPrinting.stl -D "debug_view=false" BlindsFeeder-3DPrinting.scad
 ```
 
 **PCB holder STL:**
 ```
-"C:\Program Files\OpenSCAD (Nightly)\openscad.exe" -o PCBHolder.stl PCBHolder.scad
+openscad -o PCBHolder.stl PCBHolder.scad
 ```
 
 **Slicer settings (Bambu Studio):**
