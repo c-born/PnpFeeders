@@ -3,6 +3,9 @@
 All dimensions in **millimeters** unless noted. Parameters are split across three levels:
 `TapeDefinition` → `LaneDefinition` → `BlindsFeeder` (module).
 
+Sections marked **[added]** describe parameters or features that do not exist in the upstream
+OpenPNP BlindsFeeder library and were added in this fork.
+
 ---
 
 ## Concepts and Geometry
@@ -95,6 +98,9 @@ Describes one tape format. All tolerances are **per-side**.
 | `blinds` | `true` | Whether the cover uses the blinds pattern (openings over alternate pockets). Set `false` for open-top tray style. |
 | `sprocket_thorns` | `1` | Every Nth sprocket hole gets a thorn protrusion that engages the tape sprocket holes to prevent the tape creeping. `0` = no thorns (required when there is no tape). `1` = every hole, `2` = every other hole. |
 | `nozzle_diameter` | `1` | Nozzle diameter hint (used only for the experimental drag handle, not normally needed). |
+| `pick_length` | `0` | **[added]** Part dimension along the tape (mm). When non-zero, auto-sizes the blinds opening so the part fits through (`eff_blinds_ratio` is raised if needed). Overrides `blinds_opening_ratio` on a per-lane basis if the computed ratio is larger. A warning is issued if `pick_length > pocket_pitch / 2` (retention strip narrower than the part). |
+| `center_pocket` | `false` | **[added]** When `true`, places the pocket at the lane centre (`tape_width × 0.5`) instead of the EIA-481-C sprocket-side offset (`(tape_width−1)×0.5 + sprocket_dist`). Use for printed-pocket / no-tape lanes where there is no physical sprocket rail — centering prevents the pocket from being placed too close to one wall and causing undercuts in the print. |
+| `cover_lead` | `0` | **[added]** Extra mm the cover body extends in the +X direction past the normal feeder start edge. Thickens the solid cover strip before the first blind hole, preventing the cover from flexing inward when the nozzle pushes on it. The tray and pocket positions are unchanged; only the cover body grows. Must not exceed `margin_length_begin`. |
 
 ### Quick-reference tape types
 
@@ -104,7 +110,9 @@ Describes one tape format. All tolerances are **per-side**.
 | 0603 | 8 | 1.1 | 0 | 4 | 2.5 | |
 | 1206 (tape) | 8 | 0.8 | 0 | 4 | 3.5 | |
 | 1206 (pocket, no tape) | 8 | 0.2 | 0.8 | 4 | 3.5 | `pocket_length=2.1`, `sprocket_thorns=0` |
-| SOT-23 | 8 | 0.4 | 1.6 | 4 | 3.1 | `blinds=false` |
+| SOT-23 | 8 | 0.4 | 1.6 | 4 | 3.1–3.6 | `pick_length=3.2` |
+| SOIC-8 (pocket tray) | 8 | 0.2 | 1.67 | 8 | 5.3 | `pocket_length=6.3`, `center_pocket=true`, `blinds=false`, `sprocket_thorns=0`, `cover_lead=1` |
+| microSD (pocket tray) | 20 | 0 | 1.7 | 20 | 16.5 | `pocket_length=14.2`, `pick_length=14.6`, `center_pocket=true`, `blinds=false`, `sprocket_thorns=0`, `cover_lead=1` |
 | 12 mm general | 12 | 0.4 | 1.2 | 8 | 5 | `sprocket_thorns=2` |
 | Crystal (12 mm) | 12 | 0.3 | 0.9 | 4 | 5 | `sprocket_thorns=2` |
 | QLFP64 tray | 16 | 1.6 | 0 | 16 | 12.1 | `pocket_length=12.1`, `blinds=false`, `sprocket_thorns=0` |
@@ -130,6 +138,25 @@ LaneDefinition(2, tape0603, ["C0603", "10uF"])
 
 ---
 
+## Feeder Dimension Helper Functions **[added]**
+
+These functions compute the printed outer dimensions of a feeder tray, allowing a
+`BlindsFeederHolder` (or any other fixture) to be auto-sized without hardcoding numbers.
+
+```openscad
+BlindsFeeder_width(arrayed_tape_lanes, wall_width=1, margin_width=5, margin_width_end=-1)
+```
+Returns the total Y extent of the feeder tray.
+`margin_width_end=-1` means "same as `margin_width`" (symmetric). Pass an explicit value
+for asymmetric margins (see `feeder_target_width` below).
+
+```openscad
+BlindsFeeder_length(tape_length, margin_length_begin=0, margin_length_end=0)
+```
+Returns the total X extent of the feeder tray (`tape_length + margins`).
+
+---
+
 ## `BlindsFeeder` Module Parameters
 
 The top-level call that generates all geometry. Only the parameters most likely to need changing are described here; the rest have sensible defaults.
@@ -142,7 +169,8 @@ The top-level call that generates all geometry. Only the parameters most likely 
 | `tape_length` | `44` | Length of the usable tape section in mm. Use multiples of 4 mm; OpenPNP counts pockets from this. Does not include margins. |
 | `margin_length_begin` | `0` | Extra length added **before** the tape (at the pick end). Used for the OCR label zone. Typically 20 mm. |
 | `margin_length_end` | `0` | Extra length added **after** the tape (at the feed end). |
-| `margin_width` | `5` | Side margins added on each outer edge of the lane array. Contains fiducials. Keep at 5 mm for OpenPNP compatibility. |
+| `margin_width` | `5` | Side margin added on the **near** (fiducial) edge of the lane array. Keep at 5 mm for OpenPNP compatibility. |
+| `margin_width_end` | `-1` | **[added]** Side margin on the **far** edge. `-1` (sentinel) = same as `margin_width`. Set explicitly to create asymmetric margins — useful when `feeder_target_width` forces the feeder wider and you want only the far margin to expand. |
 
 ### Geometry
 
@@ -160,9 +188,9 @@ The top-level call that generates all geometry. Only the parameters most likely 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `cover_play` | set per tape | Per-side horizontal gap between cover and slot wall. Set in `TapeDefinition`. |
-| `cover_vertical_play` | `0.46` | Vertical gap above the tape surface the cover rides over. The library default was 0.08; this copy uses 0.46 to clear printed pockets. |
+| `cover_vertical_play` | `0.46` | **[changed from upstream 0.08]** Vertical gap above the tape surface the cover rides over. Increased to 0.46 mm to clear printed pocket feeders where the pocket tops are at varying heights. |
 | `cover_slot` | `0.5` | Depth of the V-slot the cover edge rides in. |
-| `blinds_opening_ratio` | `1.05` | Width of the blinds openings relative to half the pocket pitch. >1.0 makes the opening slightly wider than the pocket. |
+| `blinds_opening_ratio` | `1.05` | Width of the blinds openings relative to half the pocket pitch. >1.0 makes the opening slightly wider than the pocket. Can be overridden per-tape by `pick_length`. |
 | `blinds_closed_when_flush` | `false` | If `true`, the blinds close when the cover is flush with the tape-begin edge. Default `false` = blinds close when flush with the tape-end edge. |
 
 ### What to render (booleans)
@@ -198,6 +226,34 @@ The top-level call that generates all geometry. Only the parameters most likely 
 |-----------|---------|-------------|
 | `ocr_font` | `"Liberation Mono"` | Font for OCR labels. Liberation Mono is the font expected by OpenPNP's OCR pipeline. |
 | `ocr_font_size` | `6` | Font size in points. |
+
+---
+
+## Top-level flags in `BlindsFeeder-3DPrinting.scad` **[added/extended]**
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `feeder` | `"left"` | **[added]** Selects which lane set to render: `"left"`, `"right"`, or `"bottom"`. Each maps to its own `*_lanes` array. Allows one file to hold multiple feeder configurations and export them individually. |
+| `feeder_floor_t` | `2.0` | **[added]** Floor thickness override for the printed feeder. The original library default is 0.4 mm (2 layers); 2.0 mm prevents tape bowing the feeder upward under load. |
+| `feeder_target_width` | `0` | **[added]** When non-zero, forces the total feeder Y size to exactly this value. Only the far-side (`margin_width_end`) margin expands; the near-side margin (which contains the fiducials) stays fixed at 5 mm. A warning is echoed if the lanes are too wide to fit. Use to keep all feeders the same Y size so they always fit the same holder. |
+| `debug_view` | `false` | Passed to `BlindsFeeder` as `debug`. Shows the cover open in preview. **Set `false` before exporting STL.** |
+| `label_view` | `false` | When `true`: renders only the label plate (for OCR setup in OpenPNP). When `false`: renders tray + cover. |
+| `render_feeder` | `true` | Whether to generate the feeder geometry. |
+| `render_holder` | `false` | **[added]** Whether to generate the matching holder alongside the feeder. When `true` the holder is placed offset in X and auto-sized from `BlindsFeeder_width` / `BlindsFeeder_length`. Both objects export as separate bodies in the combined 3MF. |
+
+### Asymmetric margin / fixed-width workflow **[added]**
+
+When `feeder_target_width > 0` the 3DPrinting file computes margins as follows:
+
+```
+_lanes_width   = BlindsFeeder_width(lanes, wall_width=1, margin_width=0)
+_top_margin    = 5                          // fixed — contains fiducials
+_bottom_margin = max(5, target − lanes − 5) // expands to fill target
+```
+
+The BlindsFeeder call then passes `margin_width = _top_margin` and
+`margin_width_end = _bottom_margin`. This ensures feeder Y size is exactly
+`feeder_target_width` while the fiducial edge stays a consistent 5 mm.
 
 ---
 
@@ -237,43 +293,60 @@ The feeder's outer rim is slightly smaller than the top opening (`top_inner = fe
 
 Holes are placed at the crossings of internal ribs between floor cutouts — they are guaranteed never to overlap a cutout.
 
-```
- Floor plan (example 2×3 grid):
-
- ┌──────────────────────────────────┐
- │  wall_t                          │
- │  ┌────────┬───┬────────┐         │
- │  │ cutout │rib│ cutout │         │
- │  ├────────┼─●─┼────────┤  ← rib crossing = mounting hole
- │  │ cutout │rib│ cutout │
- │  ├────────┼─●─┼────────┤
- │  │ cutout │rib│ cutout │
- │  └────────┴───┴────────┘
- │                                  │
- └──────────────────────────────────┘
-```
-
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `hole_d` | `3.4` | M3 clearance hole diameter (3.4 mm for M3 bolt). |
+| `hole_d` | `3.4` | M3 clearance hole diameter. |
 | `hole_grid_x` | `25.0` | Target hole grid pitch along feeder length. The code rounds to the nearest whole number of cells that fit. |
 | `hole_grid_y` | `25.0` | Target hole grid pitch across feeder width. |
 | `countersink` | `false` | Add a countersink (flat-head bolt). |
 | `countersink_d` | `6.0` | Countersink diameter. |
 | `countersink_depth` | `1.5` | Countersink depth. Requires `floor_t ≥ countersink_depth + 0.8`. |
-| `rib_w` | `6.0` | Width of the solid rib between cutouts. Must be > `hole_d + 2` = 5.4 mm. |
+| `rib_w` | `6.0` | Width of the solid rib between cutouts. Must be > `hole_d + 2`. |
 | `cutout_r` | `3.0` | Corner radius of the rectangular floor cutouts. |
 
 ---
 
-## Top-level flags in `BlindsFeeder-3DPrinting.scad`
+## `PCBHolder` — bare PCB tray **[added]**
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `debug_view` | `true` | Passed to `BlindsFeeder` as `debug`. Shows the cover open in preview. **Set `false` before exporting STL.** |
-| `label_view` | `false` | When `true`: renders only the label plate (for OCR setup in OpenPNP). When `false`: renders tray + cover. |
-| `render_feeder` | `true` | Whether to generate the feeder geometry. Set `false` when exporting holder only. |
-| `render_holder` | `false` | Whether to generate the holder geometry. Set `true` to export holder. Both are independent; `Build-STLs.bat` exports them separately. |
+`PCBHolder.scad` is a standalone parametric holder for bare (unpopulated or lightly populated)
+PCBs. It shares the same wall cross-section as `BlindsFeederHolder` and is designed to sit on
+the same PandaPlacer rail at the same surface height (10.85 mm) so the camera stays in focus
+across the whole rail.
+
+See the top of `PCBHolder.scad` for the full parameter list. Key parameters:
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `pcb_x` | `92.7` | PCB length along the slot direction (X). |
+| `pcb_y` | `67.0` | PCB width across the slot (Y). |
+| `pcb_count` | `2` | Number of PCBs side-by-side in X, each in its own slot with a central dividing wall. |
+| `pcb_thickness` | `1.6` | PCB thickness. Sets the ledge height so the PCB top is flush with the holder lip. |
+| `surface_height` | `10.85` | PCB top surface height above the rail — must match BlindsFeeder tray height for consistent camera focus. |
+| `holder_height` | `10.85` | Total Z height. Default = `surface_height` so the lip is flush with the PCB top (prevents catching components that extend past the PCB edge). |
+| `clearance` | `0.15` | Per-side gap between PCB edge and wall. Accounts for PLA shrinkage. |
+| `lip_corner_r` | `0.5` | Radius of cylindrical corner reliefs drilled at each corner of the lip opening, clearing the filament bead at inside corners. Tangent cuts run 2 diameters back along each wall for a smooth transition. |
+| `min_outer_x` | `195.0` | Minimum total X extent. The holder is padded symmetrically if the slots alone are narrower, ensuring edges span past the T-slot centre gap. |
+| `rail_spacing` | `180.0` | Centre-to-centre X distance between the two mounting rails. |
+| `rail_hole_y` | `[24, 45]` | Y positions of mounting holes (applied at both rail X positions). |
+| `pcb_holes` | `[]` | Optional per-PCB through-floor holes `[[x,y],…]` relative to PCB lower-left. Same pattern applied to every slot. |
+| `cutout_grid_x/y` | `25.0` | Target cell pitch for the push-out cutout grid. Floor cutouts let you gently push a PCB out from below without disturbing placed components. |
+| `rib_w` | `7.0` | Rib width between cutouts. A pad mechanism ensures solid floor material around every mounting hole regardless of cutout placement. |
+
+---
+
+## `BlindsFeederHolder` — stand-alone vs. auto-sized **[added]**
+
+`BlindsFeeder-Holder.scad` can be used in two ways:
+
+1. **Stand-alone** — render the file directly; edit `feeder_length` and `feeder_width` at the top.
+2. **Auto-sized from 3DPrinting file** — set `render_holder=true` in `BlindsFeeder-3DPrinting.scad`.
+   The holder dimensions are computed automatically:
+   ```openscad
+   feeder_length = BlindsFeeder_length(tape_length, margin_length_begin)
+   feeder_width  = _eff_width   // = feeder_target_width if set, else BlindsFeeder_width(lanes)
+   lip_h         = 1.0 + (feeder_floor_t - layer_height*2)
+   ```
+   The `lip_h` formula keeps the ledge snug regardless of the chosen floor thickness.
 
 ---
 
@@ -289,6 +362,11 @@ For a new tape:                      For a new holder size:
   5. Set debug_view=false
   6. Run Build-STLs.bat
   7. Slice in Bambu Studio (green PETG, detect thin walls ON)
+
+For a fixed-width multi-feeder setup:
+  1. Set feeder_target_width to desired Y size
+  2. Select feeder="left" / "right" / "bottom" and export each
+  3. All feeders share the same Y size and fit the same holder
 ```
 
 ---
@@ -303,3 +381,6 @@ Pocket centre distance from tape edge = `(tape_width − 1) × 0.5 + sprocket_di
 | 12 mm | 6.75 mm |
 | 16 mm | 8.75 mm |
 | 24 mm | 12.75 mm |
+
+For **printed-pocket / no-tape lanes** use `center_pocket=true` instead,
+which places the pocket at `tape_width × 0.5` regardless of the above formula.
