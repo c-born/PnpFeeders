@@ -21,9 +21,35 @@ released under the same licence (GNU GPL v3 or later).
 
 | File | Description |
 |------|-------------|
-| `BlindsFeeder-3DPrinting.scad` | Component-specific tape/tray definitions and lane layouts for our inventory (R1206, SOT23, SOIC-8, microSD, etc.) |
-| `PCBHolder.scad` | New: parametric tray for holding bare PCBs at the same surface height (10.85 mm) as the feeders, so the camera stays in focus across the whole rail |
+| `BlindsFeeder-3DPrinting.scad` | Example tape/tray definitions and lane layouts — see note below |
+| `PCBHolder.scad` | Parametric tray for holding bare PCBs at the same surface height (10.85 mm) as the feeders, keeping the camera in focus across the whole rail |
+| `DAV_PP_Feeder_Support.3dm/.3mf` | Rhino source and print-ready 3MF for the rail support bracket — see below |
 | `Build-STLs.bat` | Batch export to combined 3MF or fallback STLs via OpenSCAD CLI |
+
+> **Note on component definitions:** The tape types and lane layouts in
+> `BlindsFeeder-3DPrinting.scad` are included as working examples of how to use
+> the library — not as a reference inventory. The specific components (SOT23
+> devices, R1206 values, SOIC-8 parts, microSD trays, etc.) are simply the ones
+> that happened to be loaded on this particular machine. Treat them as
+> illustration; define your own `TapeDefinition` and `LaneDefinition` entries
+> for your actual components.
+
+## Rail Support Bracket
+
+`DAV_PP_Feeder_Support` is a push-fit bracket designed to snap into the 20 mm
+T-slot aluminium extrusion rails of the PandaPlacer, providing additional
+support for the feeder trays along their length.
+
+Three print variants are included:
+
+| File | Use |
+|------|-----|
+| `DAV_PP_Feeder_Support.3mf` | Standard mid-span support |
+| `DAV_PP_Feeder_Support_End.3mf` | End-of-rail variant |
+| `DAV_PP_Feeder_Support_rail.3mf` | Rail-only section |
+
+The Rhino 3D source (`DAV_PP_Feeder_Support.3dm`) is included if you need to
+modify the design for a different rail profile or spacing.
 
 ## Hardware
 

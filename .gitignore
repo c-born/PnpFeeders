@@ -7,3 +7,9 @@
 *.stl
 *.3mf
 *.3dm
+
+# Source design files that are intentionally tracked
+!DAV_PP_Feeder_Support.3dm
+!DAV_PP_Feeder_Support.3mf
+!DAV_PP_Feeder_Support_End.3mf
+!DAV_PP_Feeder_Support_rail.3mf
