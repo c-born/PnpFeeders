@@ -71,8 +71,9 @@ function TapeDefinition(
     tape_play=0.0,
     // Horizontal per-side play of the cover to allow for imperfections of the print.
     cover_play=0.1,    
-    // Whether the cover has blinds.
-    blinds=true, 
+    // Whether the cover has blinds. Default false (local fork): open blinds were letting
+    // parts jump out of pockets. Pass blinds=true on a TapeDefinition to opt back in.
+    blinds=false,
     // Nozzle diameter (only used for drag handle - not implemented in the current OpenPNP software feeder).
     nozzle_diameter=1,
     // Print every nth sprocket thorn. Set to 0 to switch off thorns.
